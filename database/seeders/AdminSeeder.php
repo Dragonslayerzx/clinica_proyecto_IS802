@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use App\Models\User;
+use App\Models\Paciente;
 use Illuminate\Support\Facades\Hash;
 
 class AdminSeeder extends Seeder
@@ -41,5 +42,14 @@ class AdminSeeder extends Seeder
             'password' => Hash::make('paciente123'),
             'role' => 'paciente',
         ]);
+
+
+        Paciente::create([
+            'user_id' => 4,  // Cambia aquí al ID correcto del usuario paciente en tu tabla users
+            'dni' => '0101-2002-01923',
+            'fecha_nacimiento' => '2019-02-03'
+            // incluye otros campos que tu tabla requiera, con valores por defecto si es necesario
+        ]);
     }
+
 }

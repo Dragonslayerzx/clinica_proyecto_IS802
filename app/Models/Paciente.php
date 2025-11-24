@@ -24,6 +24,11 @@ class Paciente extends Model
     protected $casts = [
         'fecha_nacimiento' => 'date',
     ];
+    // Calcular edad dinámicamente
+    public function getEdadAttribute()
+    {
+        return Carbon::parse($this->fecha_nacimiento)->age;
+    }
 
     // Relación con User
     public function user()
@@ -31,9 +36,19 @@ class Paciente extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Calcular edad dinámicamente
-    public function getEdadAttribute()
+    public function expedienteMedico()
     {
-        return Carbon::parse($this->fecha_nacimiento)->age;
+        return $this->hasOne(ExpedienteMedico::class);
     }
+
+    public function citas()
+    {
+        return $this->hasMany(Cita::class);
+    }
+
+    public function diagnosticos()
+    {
+        return $this->hasMany(Diagnostico::class);
+    }
+
 }
