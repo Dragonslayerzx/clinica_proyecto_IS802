@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('pacientes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
+            $table->foreignId('user_id')->nullable()->constrained('users')->onDelete('cascade');
             $table->string('dni', 20)->unique();
             $table->date('fecha_nacimiento');
             $table->enum('sexo', ['masculino', 'femenino', 'otro'])->nullable();
@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('contacto_emergencia')->nullable();
             $table->text('direccion')->nullable();
             $table->timestamps();
+            $table->engine = 'InnoDB'; // Establece el motor de la tabla a InnoDB
         });
     }
 

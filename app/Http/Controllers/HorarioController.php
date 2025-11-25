@@ -89,13 +89,15 @@ class HorarioController extends Controller
                     $sesionFin = $sesionInicio->copy()->addMinutes($duracionSesion);
                     
                     // Verificar si ya existe un horario superpuesto
+                    // Cambio clave: usar < y > en lugar de BETWEEN para excluir límites exactos
                     $existe = Horario::where('doctor_id', $request->doctor_id)
                         ->where('fecha', $fechaActual->format('Y-m-d'))
                         ->where(function ($query) use ($sesionInicio, $sesionFin) {
-                            $query->whereBetween('hora_inicio', [$sesionInicio->format('H:i'), $sesionFin->format('H:i')])
-                                  ->orWhereBetween('hora_fin', [$sesionInicio->format('H:i'), $sesionFin->format('H:i')])
-                                  ->orWhereRaw('? BETWEEN hora_inicio AND hora_fin', [$sesionInicio->format('H:i')])
-                                  ->orWhereRaw('? BETWEEN hora_inicio AND hora_fin', [$sesionFin->format('H:i')]);
+                            $query->where(function ($q) use ($sesionInicio, $sesionFin) {
+                                // El nuevo horario empieza dentro de un horario existente
+                                $q->where('hora_inicio', '<', $sesionFin->format('H:i'))
+                                ->where('hora_fin', '>', $sesionInicio->format('H:i'));
+                            });
                         })
                         ->exists();
                     
@@ -133,6 +135,7 @@ class HorarioController extends Controller
         return redirect()->route('horarios.index')
             ->with('status', $mensaje);
     }
+
 
     public function destroy(Horario $horario)
     {

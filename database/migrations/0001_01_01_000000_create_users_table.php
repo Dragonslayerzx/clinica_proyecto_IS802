@@ -17,6 +17,7 @@ return new class extends Migration
             $table->enum('role', ['paciente', 'enfermera', 'doctor', 'admin'])->default('paciente');
             $table->rememberToken();
             $table->timestamps();
+            $table->engine = 'InnoDB'; // Establece el motor de la tabla a InnoDB
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
