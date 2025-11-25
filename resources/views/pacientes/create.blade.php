@@ -13,7 +13,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Nombre completo</label>
-                        <input type="text" name="nombre" value="{{ old('nombre') }}"
+                        <input type="text" name="nombre" value="{{ old('nombre') }}" required
                                class="mt-1 block w-full rounded-md border-gray-300 text-sm">
                         @error('nombre')
                             <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -22,7 +22,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700">DNI</label>
-                        <input type="text" name="dni" value="{{ old('dni') }}"
+                        <input type="text" name="dni" value="{{ old('dni') }}" required
                                class="mt-1 block w-full rounded-md border-gray-300 text-sm">
                         @error('dni')
                             <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -33,6 +33,9 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Fecha de nacimiento</label>
                             <input type="date" name="fecha_nacimiento" value="{{ old('fecha_nacimiento') }}"
+                                   max="{{ date('Y-m-d') }}"
+                                   min="{{ date('Y-m-d', strtotime('-120 years')) }}"
+                                   required
                                    class="mt-1 block w-full rounded-md border-gray-300 text-sm">
                             @error('fecha_nacimiento')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>

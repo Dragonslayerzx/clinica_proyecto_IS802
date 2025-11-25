@@ -25,6 +25,43 @@
         @enderror
 
         <div class="bg-white shadow-sm sm:rounded-lg p-6">
+            <!-- Filtros y Acciones -->
+            <div class="mb-4 flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
+                <!-- Filtro por Doctor -->
+                <form method="GET" action="{{ route('horarios.index') }}" class="flex gap-2 flex-1">
+                    <select name="doctor_id" 
+                            class="rounded-md border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500"
+                            onchange="this.form.submit()">
+                        <option value="">Todos los doctores</option>
+                        @foreach ($doctores as $doctor)
+                            <option value="{{ $doctor->id }}" @selected(request('doctor_id') == $doctor->id)>
+                                {{ $doctor->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    
+                    @if(request('doctor_id'))
+                        <a href="{{ route('horarios.index') }}" 
+                           class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50">
+                            Limpiar
+                        </a>
+                    @endif
+                </form>
+
+                <!-- Botón Borrar Todos -->
+                @if($horarios->total() > 0)
+                    <form method="POST" action="{{ route('horarios.destroyAll') }}" 
+                          onsubmit="return confirm('¿Está seguro de eliminar TODOS los horarios? Esta acción no se puede deshacer.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit"
+                                class="inline-flex items-center px-3 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700">
+                            Borrar Todos
+                        </button>
+                    </form>
+                @endif
+            </div>
+
             <table class="min-w-full text-sm">
                 <thead class="bg-gray-50">
                     <tr>

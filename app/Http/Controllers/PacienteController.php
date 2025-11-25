@@ -10,8 +10,60 @@ use Illuminate\Validation\Rule;
 
 class PacienteController extends Controller
 {
-    // Vista para que el usuario complete sus datos de paciente
-// Ver el perfil completo del paciente (expediente + datos personales)
+    // Mostrar formulario para crear perfil de paciente (primera vez)
+    public function crearPerfil()
+    {
+        $user = Auth::user();
+        
+        // Verificar si ya tiene perfil
+        $paciente = Paciente::where('user_id', $user->id)->first();
+        
+        if ($paciente) {
+            return redirect()->route('pacientes.mi-perfil')
+                ->with('status', 'Ya tienes un perfil de paciente creado.');
+        }
+        return view('pacientes.crear-perfil', compact('user'));
+    }
+
+    // Guardar el perfil de paciente (primera vez)
+    public function guardarPerfil(Request $request)
+    {
+        $user = Auth::user();
+        
+        // Verificar si ya tiene perfil
+        $pacienteExistente = Paciente::where('user_id', $user->id)->first();
+        
+        if ($pacienteExistente) {
+            return redirect()->route('pacientes.mi-perfil')
+                ->with('status', 'Ya tienes un perfil de paciente creado.');
+        }
+        
+        $validated = $request->validate([
+            'dni' => ['required', 'string', 'max:20', 'unique:pacientes,dni'],
+            'fecha_nacimiento' => ['required', 'date', 'before:today'],
+            'sexo' => ['nullable', Rule::in(['masculino', 'femenino', 'otro'])],
+            'telefono' => ['nullable', 'string', 'max:20'],
+            'telefono_emergencia' => ['nullable', 'string', 'max:20'],
+            'contacto_emergencia' => ['nullable', 'string', 'max:255'],
+            'direccion' => ['nullable', 'string', 'max:255'],
+        ]);
+        
+        Paciente::create([
+            'user_id' => $user->id,
+            'dni' => $validated['dni'],
+            'fecha_nacimiento' => $validated['fecha_nacimiento'],
+            'sexo' => $validated['sexo'] ?? null,
+            'telefono' => $validated['telefono'],
+            'telefono_emergencia' => $validated['telefono_emergencia'],
+            'contacto_emergencia' => $validated['contacto_emergencia'],
+            'direccion' => $validated['direccion'],
+        ]);
+        
+        return redirect()->route('dashboard')
+            ->with('status', 'Perfil de paciente creado correctamente. Ahora puedes agendar citas.');
+    }
+
+    // Ver el perfil completo del paciente (expediente + datos personales)
     public function miPerfil()
     {
         $user = Auth::user();
@@ -28,8 +80,7 @@ class PacienteController extends Controller
         return view('pacientes.mi-perfil', compact('paciente', 'expediente'));
     }
 
-    // Guardar / actualizar datos del paciente (cuando el propio usuario los llena)
-// Actualizar datos personales del paciente
+    // Actualizar datos personales del paciente
     public function actualizarPerfil(Request $request)
     {
         $user = Auth::user();
@@ -43,7 +94,10 @@ class PacienteController extends Controller
         $validated = $request->validate([
             'dni' => ['required', 'string', 'max:20', 'unique:pacientes,dni,' . $paciente->id],
             'fecha_nacimiento' => ['required', 'date', 'before:today'],
+            'sexo' => ['nullable', Rule::in(['masculino', 'femenino', 'otro'])],
             'telefono' => ['nullable', 'string', 'max:20'],
+            'telefono_emergencia' => ['nullable', 'string', 'max:20'],
+            'contacto_emergencia' => ['nullable', 'string', 'max:255'],
             'direccion' => ['nullable', 'string', 'max:255'],
         ]);
         
@@ -90,8 +144,7 @@ class PacienteController extends Controller
             'direccion' => ['nullable', 'string'],
         ]);
 
-        // Crear un user "fantasma" o genérico solo si lo deseas.
-        // Según tu documento, este paciente NO necesita credenciales ni email para iniciar sesión.
+        // Crear un user "fantasma" o genérico
         $user = User::create([
             'name' => $request->nombre,
             'email' => 'paciente_' . uniqid() . '@clinica.com',

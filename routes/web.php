@@ -46,6 +46,14 @@ Route::middleware('role:paciente')->group(function () {
         ->name('pacientes.mi-perfil');
     Route::put('/mi-expediente/actualizar', [PacienteController::class, 'actualizarPerfil'])
         ->name('pacientes.actualizar-perfil');
+    // Crear perfil de paciente (primera vez)
+    Route::get('/mi-perfil/crear', [PacienteController::class, 'crearPerfil'])
+        ->name('pacientes.crear-perfil');
+    Route::post('/mi-perfil/crear', [PacienteController::class, 'guardarPerfil'])
+        ->name('pacientes.guardar-perfil');
+        Route::get('/paciente/dashboard', function () {
+        return view('dashboard');
+    });
 });
 //Rutas enfermeras y admins
 // Rutas compartidas para doctor y enfermera
@@ -69,8 +77,11 @@ Route::middleware('role:doctor,enfermera,admin')->group(function () {
         ->name('horarios.create');
     Route::post('/horarios', [HorarioController::class, 'store'])
         ->name('horarios.store');
+    Route::delete('/horarios/destroy-all', [HorarioController::class, 'destroyAll'])
+        ->name('horarios.destroyAll');
     Route::delete('/horarios/{horario}', [HorarioController::class, 'destroy'])
         ->name('horarios.destroy');
+
 
     // Gestión de citas
     Route::get('/citas/gestion', [CitaController::class, 'gestion'])
@@ -79,8 +90,6 @@ Route::middleware('role:doctor,enfermera,admin')->group(function () {
         ->name('citas.reagendar');
     Route::post('/citas/{cita}/reagendar', [CitaController::class, 'guardarReagendamiento'])
         ->name('citas.guardar-reagendamiento');
-    Route::post('/citas/{cita}/cancelar', [CitaController::class, 'cancelar'])
-        ->name('citas.cancelar');
 
     // Agendar citas para pacientes
     Route::get('/citas/agendar/{paciente}', [CitaController::class, 'agendarParaPaciente'])

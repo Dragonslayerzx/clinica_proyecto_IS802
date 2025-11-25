@@ -51,23 +51,27 @@
                                 </span>
                             </td>
                             <td class="px-3 py-2 text-left">
+                                @if(in_array($cita->estado, ['en_curso', 'finalizada', 'cancelada', 'pendiente']))
+                                    @if ($cita->paciente && $cita->paciente->expedienteMedico)
+                                        <a href="{{ route('preclinica.ver', $cita->paciente) }}" class="text-blue-600 hover:underline text-xs block">
+                                            Ver expediente
+                                        </a>
+                                    @else
+                                        <a href="{{ route('preclinica.crear', $cita) }}" class="text-green-600 hover:underline text-xs block">
+                                            Crear expediente
+                                        </a>
+                                    @endif
+                                @else
+                                    <span class="text-gray-400 text-xs">-</span>
+                                @endif
+                                
                                 @if ($cita->diagnostico)
-                                    <a href="{{ route('diagnosticos.historial', $cita->paciente) }}" class="text-purple-600 hover:underline text-xs block">
+                                    <a href="{{ route('diagnosticos.historial', $cita->paciente) }}" class="text-purple-600 hover:underline text-xs block mt-1">
                                         Ver diagnóstico
                                     </a>
                                 @elseif ($cita->estado == 'en_curso' && Auth::user()->role === 'doctor')
-                                    <a href="{{ route('diagnosticos.crear', $cita) }}" class="text-green-600 hover:underline text-xs block">
+                                    <a href="{{ route('diagnosticos.crear', $cita) }}" class="text-green-600 hover:underline text-xs block mt-1">
                                         Crear diagnóstico
-                                    </a>
-                                @endif
-                                
-                                @if ($cita->paciente && $cita->paciente->expedienteMedico)
-                                    <a href="{{ route('preclinica.ver', $cita->paciente) }}" class="text-blue-600 hover:underline text-xs block mt-1">
-                                        Ver expediente
-                                    </a>
-                                @elseif ($cita->estado == 'en_curso')
-                                    <a href="{{ route('preclinica.crear', $cita) }}" class="text-blue-600 hover:underline text-xs block mt-1">
-                                        Crear expediente
                                     </a>
                                 @endif
                             </td>

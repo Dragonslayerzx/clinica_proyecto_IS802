@@ -13,9 +13,9 @@ class PreclinicaController extends Controller
     public function crear(Cita $cita)
     {
         // Solo permitir si la cita está en curso
-        if ($cita->estado !== 'en_curso') {
-            abort(403, 'No está permitido crear expediente para citas no en curso');
-        }
+        //if ($cita->estado !== 'en_curso') {
+        //    abort(403, 'No está permitido crear expediente para citas no en curso');
+        //}
 
         $expediente = ExpedienteMedico::where('paciente_id', $cita->paciente_id)->first();
 
