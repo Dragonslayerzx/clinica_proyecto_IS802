@@ -61,20 +61,31 @@ class CitaController extends Controller
             $fechaActual = now()->toDateString();
             $horaActual = now()->format('H:i');
 
-            // Obtener IDs de horarios ocupados SOLO por citas activas
+            // Obtener horarios que YA tienen citas activas
             $horariosOcupados = Cita::where('doctor_id', $selectedDoctor)
                 ->where('fecha', $selectedFecha)
                 ->whereIn('estado', ['pendiente', 'en_curso'])
-                ->pluck('hora')
+                ->get()
+                ->map(function($cita) {
+                    return $cita->hora instanceof Carbon 
+                        ? $cita->hora->format('H:i') 
+                        : $cita->hora;
+                })
                 ->toArray();
         
             // Obtener solo horarios disponibles
             $horarios = Horario::where('doctor_id', $selectedDoctor)
                 ->where('fecha', $selectedFecha)
-                ->whereNotIn('hora_inicio', $horariosOcupados)
                 ->get()
-                ->filter(function($horario) use ($selectedFecha, $fechaActual, $horaActual) {
-                    $horaInicio = is_string($horario->hora_inicio) ? $horario->hora_inicio : $horario->hora_inicio->format('H:i');
+                ->filter(function($horario) use ($horariosOcupados, $selectedFecha, $fechaActual, $horaActual) {
+                    $horaInicio = $horario->hora_inicio instanceof Carbon 
+                        ? $horario->hora_inicio->format('H:i') 
+                        : $horario->hora_inicio;
+
+                    // Excluir horarios ocupados
+                    if (in_array($horaInicio, $horariosOcupados)) {
+                        return false;
+                    }
 
                     // Si es hoy, filtrar horarios que ya pasaron
                     if ($selectedFecha === $fechaActual) {
@@ -89,11 +100,6 @@ class CitaController extends Controller
 
         return view('citas.create', compact('doctores', 'horarios', 'selectedDoctor', 'selectedFecha'));
     }
-
-
-
-    // Validación y creación de cita según reglas
-
 
     public function store(Request $request)
     {
@@ -113,14 +119,36 @@ class CitaController extends Controller
             'hora_fin' => ['required', 'date_format:H:i', 'after:hora'],
         ]);
 
+        // Validar que el horario exista para ese doctor en esa fecha
+        $horarioExiste = Horario::where('doctor_id', $validated['doctor_id'])
+            ->where('fecha', $validated['fecha'])
+            ->where('hora_inicio', $validated['hora'])
+            ->where('hora_fin', $validated['hora_fin'])
+            ->exists();
+
+        if (!$horarioExiste) {
+            return back()->withErrors(['hora' => 'El horario seleccionado no existe o no está disponible.'])->withInput();
+        }
+
+        // Validar que el horario NO esté ocupado por otra cita activa
+        $horarioOcupado = Cita::where('doctor_id', $validated['doctor_id'])
+            ->where('fecha', $validated['fecha'])
+            ->where('hora', $validated['hora'])
+            ->whereIn('estado', ['pendiente', 'en_curso'])
+            ->exists();
+
+        if ($horarioOcupado) {
+            return back()->withErrors(['hora' => 'Este horario ya está ocupado. Por favor selecciona otro.'])->withInput();
+        }
+
         // Validar superposición de citas activas del paciente
         $tieneCitaActiva = Cita::where('paciente_id', $paciente->id)
             ->where('fecha', $validated['fecha'])
             ->where(function ($query) use ($validated) {
-                $query->whereBetween('hora', [$validated['hora'], $validated['hora_fin']])
-                      ->orWhereBetween('hora_fin', [$validated['hora'], $validated['hora_fin']])
-                      ->orWhereRaw('? BETWEEN hora AND hora_fin', [$validated['hora']])
-                      ->orWhereRaw('? BETWEEN hora AND hora_fin', [$validated['hora_fin']]);
+                $query->where(function ($q) use ($validated) {
+                    $q->where('hora', '<', $validated['hora_fin'])
+                    ->where('hora_fin', '>', $validated['hora']);
+                });
             })
             ->whereIn('estado', ['pendiente', 'en_curso'])
             ->exists();
@@ -140,6 +168,7 @@ class CitaController extends Controller
 
         return redirect()->route('citas.index')->with('status', 'Cita agendada correctamente.');
     }
+
 
     public function misCitas()
     {
