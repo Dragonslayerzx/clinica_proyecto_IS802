@@ -185,15 +185,30 @@ class CitaController extends Controller
     // Listado y gestión para enfermería/admin (similar a index pero con opción a editar, cancelar)
     public function gestion()
     {
-            // Actualizar estados antes de mostrar
+        // Actualizar estados antes de mostrar
         $this->actualizarEstadosCitas();
-        $citas = Cita::with(['doctor', 'paciente.user', 'paciente.expedienteMedico'])
-            ->orderBy('fecha')
-            ->orderBy('hora')
-            ->paginate(15);
+        
+        $user = Auth::user();
+        
+        // Si es doctor, solo mostrar sus propias citas
+        if ($user->role === 'doctor') {
+            $citas = Cita::with(['doctor', 'paciente.user', 'paciente.expedienteMedico'])
+                ->where('doctor_id', $user->id)
+                ->orderBy('fecha')
+                ->orderBy('hora')
+                ->paginate(15);
+        } 
+        // Si es enfermera, admin u otro rol, mostrar todas las citas
+        else {
+            $citas = Cita::with(['doctor', 'paciente.user', 'paciente.expedienteMedico'])
+                ->orderBy('fecha')
+                ->orderBy('hora')
+                ->paginate(15);
+        }
 
         return view('citas.gestion', compact('citas'));
     }
+
 
 
     // Cancelar cita
