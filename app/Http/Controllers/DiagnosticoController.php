@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 
 class DiagnosticoController extends Controller
 {
-    // Mostrar formulario de diagnóstico para una cita en curso
+    // Mostrar formulario de diagnóstico para una cita en curso o finalizada
     public function crear(Cita $cita)
     {
         // Verificar que el usuario sea doctor
@@ -19,10 +19,10 @@ class DiagnosticoController extends Controller
                 ->with('error', 'Solo los doctores pueden crear diagnósticos.');
         }
 
-        // Verificar que la cita esté en curso
-        if ($cita->estado !== 'en_curso') {
+        // Verificar que la cita esté en curso o finalizada
+        if (!in_array($cita->estado, ['en_curso', 'finalizada'])) {
             return redirect()->route('citas.gestion')
-                ->with('error', 'Solo se pueden crear diagnósticos para citas en curso.');
+                ->with('error', 'Solo se pueden crear diagnósticos para citas en curso o finalizadas.');
         }
 
         // Verificar que no exista ya un diagnóstico
@@ -41,6 +41,12 @@ class DiagnosticoController extends Controller
         if (Auth::user()->role !== 'doctor') {
             return redirect()->route('citas.gestion')
                 ->with('error', 'Solo los doctores pueden crear diagnósticos.');
+        }
+
+        // Verificar que la cita esté en curso o finalizada
+        if (!in_array($cita->estado, ['en_curso', 'finalizada'])) {
+            return redirect()->route('citas.gestion')
+                ->with('error', 'Solo se pueden crear diagnósticos para citas en curso o finalizadas.');
         }
 
         $validated = $request->validate([
@@ -62,8 +68,10 @@ class DiagnosticoController extends Controller
             'observaciones' => $validated['observaciones'],
         ]);
 
-        // Cambiar el estado de la cita a completada
-        $cita->update(['estado' => 'finalizada']);
+        // Solo cambiar el estado a finalizada si estaba en curso
+        if ($cita->estado === 'en_curso') {
+            $cita->update(['estado' => 'finalizada']);
+        }
 
         return redirect()->route('citas.gestion')
             ->with('status', 'Diagnóstico guardado correctamente.');
@@ -116,7 +124,7 @@ class DiagnosticoController extends Controller
         return view('diagnosticos.historial', compact('paciente', 'diagnosticos'));
     }
 
-// Ver diagnóstico individual para paciente
+    // Ver diagnóstico individual para paciente
     public function verPaciente(Cita $cita)
     {
         $user = Auth::user();
@@ -139,5 +147,4 @@ class DiagnosticoController extends Controller
         
         return view('diagnosticos.ver-paciente', compact('diagnostico', 'cita'));
     }
-
 }

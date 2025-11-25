@@ -51,7 +51,7 @@
                                 </span>
                             </td>
                             <td class="px-3 py-2 text-left">
-                                @if(in_array($cita->estado, ['en_curso', 'finalizada', 'cancelada', 'pendiente']))
+                                @if(in_array($cita->estado, ['pendiente', 'en_curso', 'finalizada', 'cancelada']))
                                     @if ($cita->paciente && $cita->paciente->expedienteMedico)
                                         <a href="{{ route('preclinica.ver', $cita->paciente) }}" class="text-blue-600 hover:underline text-xs block">
                                             Ver expediente
@@ -65,16 +65,18 @@
                                     <span class="text-gray-400 text-xs">-</span>
                                 @endif
                                 
+                                {{-- Diagnóstico --}}
                                 @if ($cita->diagnostico)
                                     <a href="{{ route('diagnosticos.historial', $cita->paciente) }}" class="text-purple-600 hover:underline text-xs block mt-1">
                                         Ver diagnóstico
                                     </a>
-                                @elseif ($cita->estado == 'en_curso' && Auth::user()->role === 'doctor')
+                                @elseif (in_array($cita->estado, ['en_curso', 'finalizada']) && Auth::user()->role === 'doctor')
                                     <a href="{{ route('diagnosticos.crear', $cita) }}" class="text-green-600 hover:underline text-xs block mt-1">
                                         Crear diagnóstico
                                     </a>
                                 @endif
                             </td>
+
                             <td class="px-3 py-2 text-right space-x-2">
                                 @if(in_array($cita->estado, ['pendiente', 'cancelada']))
                                     <a href="{{ route('citas.reagendar', $cita) }}" class="text-primary-600 hover:underline text-xs">
